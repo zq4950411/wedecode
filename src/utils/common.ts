@@ -10,7 +10,11 @@ export function getPathResolveInfo(outputDir: string) {
     return path.resolve(outputDir, _packRootPath, _new_resolve_path, ...args)
   }
   const outputResolve = (_new_resolve_path: string = './', ...args: string[]): string => {
-    return path.resolve(outputDir, _new_resolve_path, ...args)
+    const target = path.resolve(outputDir, _new_resolve_path, ...args)
+    const relative = path.relative(outputDir, target)
+    // 路径来自包内数据, 不可信
+    if (relative.split(path.sep)[0] === '..' || path.isAbsolute(relative)) throw new Error(`包内路径越界: ${_new_resolve_path}`)
+    return target
   }
   return {
     /** 相对当前包( 子包， 主包， 插件包都算当前路径 )作为根路径路径进行解析 */
@@ -192,7 +196,7 @@ export function commonDir(pathA: string, pathB: string) {
 
 /** 获取共同的最短根路径 */
 export function findCommonRoot(paths: string[]) {
-  const splitPaths = paths.map(path => path.split('/').filter(Boolean));
+  const splitPaths = paths.map(path => path.split('/').filter(Boolean).slice(0, -1)); // 只有一个文件时, 文件名不能算进目录
   const commonRoot = [];
   for (let i = 0; i < splitPaths[0].length; i++) {
     const partsMatch = splitPaths.every(path => path[i] === splitPaths[0][i]);

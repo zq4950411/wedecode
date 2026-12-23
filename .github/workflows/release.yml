@@ -1,0 +1,43 @@
+name: Release
+
+# 推送 v* 标签后: 构建 -> 测试 -> 把 dist 与锁定版本的依赖打成一个包, 挂到 GitHub Release。
+# 使用方只需要 Node, 不用再从 npm 安装依赖, 并且可以用 sha256 固定整个工具。
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository != 'biggerstar/wedecode'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build
+      - name: Keep runtime dependencies only
+        run: |
+          rm -rf node_modules
+          pnpm install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
+      - run: node --test test/game.test.mjs
+      - name: Pack
+        run: |
+          name="wedecode-${GITHUB_REF_NAME#v}"
+          mkdir "$name"
+          cp -R package.json LICENSE README.md dist public node_modules "$name/"
+          tar czf "$name.tgz" "$name"
+          sha256sum "$name.tgz" | tee "$name.tgz.sha256"
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" wedecode-*.tgz wedecode-*.tgz.sha256 --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

@@ -57,6 +57,7 @@ class DecompilationController {
     }
     
     if (this.config.unpackOnly) return
+    if (this.config.game) packInfo.appType = 'game'
     if (packInfo.appType === 'game') {
       // 小游戏
       const decompilationGame = new GameDecompilation(packInfo)
@@ -110,6 +111,9 @@ class DecompilationController {
       }
     } else {  // 文件 ( 单包 )
       await this.singlePackMode(this.inputPath, this.outputPath)
+    }
+    if (this.config.game && !fs.existsSync(this.pathInfo.gameJsPath)) {
+      throw new Error('没有找到 game.js: 不是小游戏, 或者缺少主包')
     }
     await this.endingAllJob()
   }

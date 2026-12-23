@@ -30,7 +30,7 @@ export class UnpackWxapkg {
         '这不是一个正确的小程序包,在微信3.8版本以下的 PC, MAC 包需要解密\n' +
         '所以你需要尝试先使用项目中的解密工具 decryption-tool/UnpackMiniApp.exe 解密')}\n地址:  https://github.com/biggerstar/wedecode'`
       )
-      process.exit(0)
+      process.exit(1)
     }
     /* 将保存文件索引位置的数据 buffer 切出来 */
     const indexBuf = __APP_BUF__.subarray(14, indexInfoLength)
@@ -50,7 +50,7 @@ export class UnpackWxapkg {
     }
     if (!fileList.length) {
       printLog(colors.red('\u274C  未成功解压小程序包.'))
-      process.exit(0)
+      process.exit(1)
     }
     return fileList
   }
@@ -87,7 +87,7 @@ export class UnpackWxapkg {
           '检测到加密包，但无法从路径中提取 wxid\n' +
           '请确保包路径中包含小程序 appid (如 wx1234567890abcdef)')}`
         );
-        process.exit(0);
+        process.exit(1);
       }
     }
 

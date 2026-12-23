@@ -25,7 +25,7 @@ export function getAppPackCodeInfo(pathInfo: PathResolveInfo, opt: { adaptLen?: 
   const appServiceCode = __readFile(pathInfo.appServicePath)
   const appServiceAppCode = __readFile(pathInfo.appServiceAppPath)
   return {
-    appConfigJson: __readFile(pathInfo.appConfigJsonPath),
+    appConfigJson: readLocalFile(pathInfo.appConfigJsonPath), // 配置再短也有效, 不按 adaptLen 判空
     appWxss: __readFile(pathInfo.appWxssPath),
     appService: appServiceCode,
     appServiceApp: appServiceAppCode,
@@ -38,19 +38,12 @@ export function getAppPackCodeInfo(pathInfo: PathResolveInfo, opt: { adaptLen?: 
 /**
  * 获取 GAME 包中主要的一些代码文件
  * */
-export function getGamePackCodeInfo(pathInfo: PathResolveInfo, opt: { adaptLen?: number } = {}): GameCodeInfo {
-  const {adaptLen = 100} = opt || {}
-  
-  function __readFile(path: string) {
-    if (!path) return ''
-    const content = readLocalFile(path)
-    return content.length > adaptLen ? content : ''
-  }
-
+export function getGamePackCodeInfo(pathInfo: PathResolveInfo): GameCodeInfo {
+  // 分包的 game.js 和配置文件可能只有几十字节, 不能按长度判空
   return {
-    workers: __readFile(pathInfo.workersPath),
-    gameJs: __readFile(pathInfo.gameJsPath),
-    appConfigJson: __readFile(pathInfo.appConfigJsonPath),
-    subContextJs: __readFile(pathInfo.subContextJsPath),
+    workers: readLocalFile(pathInfo.workersPath),
+    gameJs: readLocalFile(pathInfo.gameJsPath),
+    appConfigJson: readLocalFile(pathInfo.appConfigJsonPath),
+    subContextJs: readLocalFile(pathInfo.subContextJsPath),
   }
 }

@@ -11,7 +11,7 @@ import {startMainCommanderProcess} from "@/bin/wedecode/main-commander-process";
 import { WorkspaceServer } from "@/workspace/workspace-server";
 
 const notice = createNewVersionUpdateNotice()
-notice.query()
+if (process.stdout.isTTY) notice.query() // 被其他程序调用时不联网
 
 const program = new Command();
 
@@ -25,6 +25,7 @@ program
   .option("--clear", '是否清空旧的产物')
   .option("--px", '是否使用 px 像素单位解析 css， 默认使用的是 rpx 单位')
   .option("--unpack-only", '是否只进行解包，不进行反编译')
+  .option("--game", '按小游戏处理: 只做文本拆分, 不执行包内代码; 缺少主包 game.js 时报错')
   .option("--wxid <wxid>", '指定微信小程序的 WXID，用于获取小程序信息')
   .action(async (argMap: Record<any, any>, options: Record<any, any>) => {
     await sleep(200)
@@ -34,8 +35,8 @@ program
     printLog(createSlogan(), {isStart: true});
     await notice.notice()
     /* ----------------------------------开始交互页面------------------------------------- */
-    await startMainCommanderProcess(args, argMap)
-    process.exit(0)
+    const ok = await startMainCommanderProcess(args, argMap)
+    process.exit(ok ? 0 : 1)
   })
 
 // 添加 ui 子命令

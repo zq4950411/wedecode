@@ -14,6 +14,20 @@ import {
 } from "@/typings/index";
 import {commonDir, jsBeautify, printLog, removeVM2ExceptionLine, sleep} from "@/utils/common";
 
+/**
+ * 从 `define("a.js", function(require, module, exports){ ... });` 序列中按文本取出各模块, 不执行代码
+ * */
+export function splitDefineModules(code: string): { name: string, func: Function }[] {
+  const starts = [...code.matchAll(/\bdefine\(\s*(["'])([^"'\n]+)\1\s*,\s*function\s*\(\s*require\s*,\s*module\s*,\s*exports[^)]*\)\s*\{/g)]
+  return starts.map((start, i) => {
+    const chunk = code.slice(start.index + start[0].length, starts[i + 1]?.index ?? code.length)
+      // 新版包的 define 带第三个参数: }, {isPage: false, ...}); 先去掉, 剩下最后一个 } 就是函数结尾
+      .replace(/\}\s*,\s*\{\s*(?:isPage|isComponent|currentFile)\b[^{}]*\}\s*\)[\s\S]*$/, '}')
+    const body = chunk.slice(0, chunk.lastIndexOf('}'))
+    return { name: start[2], func: { toString: () => `{${body}\n}` } as Function }
+  })
+}
+
 export class BaseDecompilation {
   public readonly pathInfo: PathResolveInfo
   public readonly outputPathInfo: PathResolveInfo
@@ -69,17 +83,14 @@ export class BaseDecompilation {
     const _this = this
     let commPath: string = '';
     let code = readLocalFile(this.pathInfo.workersPath)
-    let vm = createVM({
-      sandbox: {
-        define(name: string, func: Function) {
-          _this._parseJsDefine(name, func)
-          const workerPath = path.dirname(name) + '/';
-          if (!commPath) commPath = workerPath;
-          commPath = commonDir(commPath, workerPath);
-        }
-      }
-    })
-    runVmCode(vm, code)
+    const define = (name: string, func: Function) => {
+      _this._parseJsDefine(name, func)
+      const workerPath = path.dirname(name) + '/';
+      if (!commPath) commPath = workerPath;
+      commPath = commonDir(commPath, workerPath);
+    }
+    if (this.appType === 'game') splitDefineModules(code).forEach(m => define(m.name, m.func))
+    else runVmCode(createVM({ sandbox: { define } }), code)
     printLog(`Worker path:  ${commPath}`);
 
     if (commPath) {

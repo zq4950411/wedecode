@@ -1,9 +1,8 @@
 import colors from "picocolors";
 import {saveLocalFile} from "@/utils/fs-process";
-import {createVM, runVmCode} from "@/utils/create-vm";
 import {printLog, sleep} from "@/utils/common";
 import {GameCodeInfo, UnPackInfo} from "@/typings";
-import {BaseDecompilation} from "@/interface/base-decompilation";
+import {BaseDecompilation, splitDefineModules} from "@/interface/base-decompilation";
 import {getGamePackCodeInfo} from "@/utils/get-pack-codeInfo";
 import {GameJsonExcludeKeys} from "@/constant";
 
@@ -55,32 +54,15 @@ export class GameDecompilation extends BaseDecompilation {
    * 反编译小游戏的js文件
    * */
   private async decompileGameJS() {
-    const _this = this
     let cont = 0
     const evalCodeList = [
       this.codeInfo.subContextJs,
       this.codeInfo.gameJs
     ].filter(Boolean)
-    const allJsList = []
-    const sandbox = {
-      define(name: string, func: Function) {
-        allJsList.push(name)
-        _this._parseJsDefine(name, func)
-        cont++
-      },
-      require() {
-      },
-    }
-    evalCodeList.forEach(code => {
-      const vm = createVM({sandbox})
-      if (!code.includes('define(') || !code.includes('function(require, module, exports)')) return
-      try {
-        runVmCode(vm, code)
-      } catch (e) {
-        console.error(e.message)
-      }
-    })
-    // console.log(allJsList)
+    evalCodeList.forEach(code => splitDefineModules(code).forEach(({name, func}) => {
+      this._parseJsDefine(name, func)
+      cont++
+    }))
     if (cont) {
       printLog(` \u25B6 反编译所有 js 文件成功. \n`)
     }

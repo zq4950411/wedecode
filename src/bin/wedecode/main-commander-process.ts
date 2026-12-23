@@ -64,6 +64,7 @@ export async function startMainCommanderProcess(args: string[], argMap: Record<s
     usePx: argMap.px || false,
     unpackOnly: argMap.unpackOnly || false,
     wxid: argMap.wxid || null,
+    game: argMap.game || false,
   })
   await decompilationController.startDecompilerProcess()
   if (argMap.openDir) {

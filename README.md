@@ -17,6 +17,20 @@
 
 **`Windows` `MacOS` `Linux` 跨平台支持**
 
+## 本 fork 的改动
+
+基于 [biggerstar/wedecode](https://github.com/biggerstar/wedecode) 0.10.6（2026-12 起修改，许可证同为 GPL-3.0-or-later）：
+
+- 新增 `--game`：小游戏代码只做文本拆分，**不执行包内代码**；缺少主包 `game.js` 时报错
+- 解包失败时退出码为非 0；包内路径不能写到输出目录之外
+- 修复不足 100 字节的配置文件和分包 `game.js` 被当成空文件
+- 被其他程序调用时不再联网检查更新
+- 推送 `v*` 标签后自动构建，并把可直接运行的完整包（含依赖）挂到 [Releases](../../releases)
+
+```bash
+node wedecode-<version>/dist/wedecode.js <包所在文件夹> --out <输出文件夹> --clear --game [--wxid <AppID>]
+```
+
 ## 支持功能
 
 SUPPORT

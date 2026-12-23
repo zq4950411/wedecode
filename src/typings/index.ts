@@ -154,5 +154,7 @@ export type DecompilationControllerState = {
   unpackOnly: boolean,
   /** 微信小程序 WXID */
   wxid?: string | null,
+  /** 按小游戏处理, 不执行包内代码 */
+  game?: boolean,
 }
 export type ScanTableOptions =  { columns: any[]; rows: any[] }
